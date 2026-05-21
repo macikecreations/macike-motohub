@@ -1,0 +1,4 @@
+/* Unused by the app (theme is in app.css). Kept minimal to avoid old Vite purple variables. */
+body {
+  margin: 0;
+}
