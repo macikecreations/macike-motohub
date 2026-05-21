@@ -9,10 +9,44 @@ import {
   IconLog,
 } from './icons'
 
+function isAppEmbed(): boolean {
+  if (typeof window === 'undefined') return false
+  if (localStorage.getItem('motohub_app') === '1') return true
+  return new URLSearchParams(window.location.search).get('app') === '1'
+}
+
 export function Layout() {
   const { user, logout } = useAuth()
   const { bikes, selectedBikeId, setSelectedBikeId } = useBikes()
   const { theme, toggleTheme } = useTheme()
+  const embed = isAppEmbed()
+
+  if (embed) {
+    return (
+      <div className="app-shell app-shell-embed">
+        <header className="app-header app-header-embed">
+          {bikes.length > 0 && (
+            <select
+              className="bike-select bike-select-embed"
+              value={selectedBikeId ?? ''}
+              onChange={(e) => setSelectedBikeId(Number(e.target.value))}
+              aria-label="Select bike"
+            >
+              {bikes.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.name}
+                </option>
+              ))}
+            </select>
+          )}
+          {user && <span className="user-chip user-chip-embed">{user.username}</span>}
+        </header>
+        <main className="app-main app-main-embed">
+          <Outlet />
+        </main>
+      </div>
+    )
+  }
 
   return (
     <div className="app-shell">

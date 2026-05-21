@@ -12,6 +12,9 @@ After native **Sign in**, each tab loads the **live website** inside the app:
 | Log | `/log` |
 | History | `/history` |
 | Bikes | `/bikes` |
+| Admin (staff only) | `/admin/` |
+
+The website hides its own top nav when opened in the app (`?app=1`), so you only see the **native bottom tabs** and a slim bike selector bar — no duplicate Dashboard/Log/History/Bikes row.
 
 Your JWT tokens are injected into the page, so you see the **exact same UI and features** as Chrome — including maps, full Savitok/Bolt logging, bike edit, charts, and deletes.
 
@@ -77,6 +80,20 @@ Expo Go will not inject auth into the website the same way — use a **preview A
 | `EXPO_PUBLIC_API_URL` | `https://motohub.macike.space/api` |
 
 Change in `mobile/eas.json` before `npm run build:apk` if needed.
+
+## Django admin (superuser)
+
+On the VPS, create or reset an admin account (not sme_erp):
+
+```bash
+cd /var/www/macike-motohub
+export MOTOHUB_ADMIN_PASSWORD='choose-a-strong-password'
+bash deploy/create-admin.sh
+```
+
+Optional: `MOTOHUB_ADMIN_USER=macike` `MOTOHUB_ADMIN_EMAIL=you@example.com`
+
+Then open **https://motohub.macike.space/admin/** in a browser, or use the **Admin** tab in the APK (only visible when `is_staff` is true for your user).
 
 ## Requirements
 

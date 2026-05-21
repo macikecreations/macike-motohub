@@ -3,14 +3,16 @@ import type { ExpoConfig } from 'expo/config'
 const apiUrl =
   process.env.EXPO_PUBLIC_API_URL ?? 'https://motohub.macike.space/api'
 
+const projectId = '4781fe43-28e4-425b-ab30-66a85c6a6a77'
+
 const config: ExpoConfig = {
   name: 'Macike Motohub',
   slug: 'macike-motohub',
-  version: '1.0.0',
+  version: '1.0.1',
   orientation: 'portrait',
   icon: './assets/images/icon.png',
   scheme: 'motohub',
-  userInterfaceStyle: 'automatic',
+  userInterfaceStyle: 'dark',
   newArchEnabled: true,
   splash: {
     image: './assets/images/splash-icon.png',
@@ -34,7 +36,14 @@ const config: ExpoConfig = {
     output: 'static',
     favicon: './assets/images/favicon.png',
   },
-  plugins: ['expo-router'],
+  updates: {
+    url: `https://u.expo.dev/${projectId}`,
+    fallbackToCacheTimeout: 0,
+  },
+  runtimeVersion: {
+    policy: 'appVersion',
+  },
+  plugins: ['expo-router', 'expo-updates'],
   experiments: {
     typedRoutes: true,
   },
@@ -42,7 +51,7 @@ const config: ExpoConfig = {
     apiUrl,
     router: {},
     eas: {
-      projectId: '4781fe43-28e4-425b-ab30-66a85c6a6a77',
+      projectId,
     },
   },
 }
