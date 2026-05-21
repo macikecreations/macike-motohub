@@ -288,7 +288,7 @@ export function LogPage() {
         if (isBusinessTrip) {
           const startOdo = odoStart.trim() || suggestedOdoStart(freshBike)
           const isBolt = businessPlatform === 'BOLT'
-          const { filledRows, unpaidReturnKm } = isBolt
+          const { filledRows, returnKm: returnKmField } = isBolt
             ? boltDeliveries
             : businessDeliveries
 
@@ -321,7 +321,7 @@ export function LogPage() {
                 }
               }
               if (returnKmLeg <= 0) {
-                const fromField = Number(returnKm)
+                const fromField = Number(returnKmField)
                 returnKmLeg =
                   Number.isFinite(fromField) && fromField > 0
                     ? fromField

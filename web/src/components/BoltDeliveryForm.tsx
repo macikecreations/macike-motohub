@@ -292,6 +292,7 @@ export function useBoltDeliveries(
     filledRows,
     totalPay,
     deliveryKmSum,
+    returnKm,
     unpaidReturnKm,
     resetRows,
     ui,
