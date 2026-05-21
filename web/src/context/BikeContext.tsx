@@ -53,6 +53,14 @@ export function BikeProvider({ children }: { children: ReactNode }) {
       .finally(() => setLoading(false))
   }, [reloadBikes])
 
+  useEffect(() => {
+    const onBikeChange = () => {
+      void reloadBikes()
+    }
+    window.addEventListener('motohub-bike-change', onBikeChange)
+    return () => window.removeEventListener('motohub-bike-change', onBikeChange)
+  }, [reloadBikes])
+
   const setSelectedBikeId = (id: number) => {
     setSelectedBikeIdState(id)
     localStorage.setItem(STORAGE_KEY, String(id))
