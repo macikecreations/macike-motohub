@@ -38,6 +38,7 @@ const config: ExpoConfig = {
   },
   updates: {
     url: `https://u.expo.dev/${projectId}`,
+    checkAutomatically: 'ON_LOAD',
     fallbackToCacheTimeout: 0,
   },
   runtimeVersion: {

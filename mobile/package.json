@@ -9,8 +9,7 @@
     "web": "expo start --web",
     "build:apk": "eas build -p android --profile preview",
     "build:apk:prod": "eas build -p android --profile production",
-    "update:preview": "eas update --branch preview --message",
-    "update:prod": "eas update --branch production --message"
+    "push:update": "eas update --channel preview --message \"Motohub update\""
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.3",
