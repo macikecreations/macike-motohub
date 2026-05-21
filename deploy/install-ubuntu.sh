@@ -142,19 +142,19 @@ done
 
 echo "==> Nginx: stop other sites from claiming ${DOMAIN}..."
 DOMAIN_RE="${DOMAIN//./\\.}"
-for site in /etc/nginx/sites-enabled/*; do
-  [[ -e "${site}" ]] || continue
+while IFS= read -r -d '' site; do
+  [[ "$(basename "${site}")" == "motohub" ]] && continue
+  if ! sudo grep -q "${DOMAIN}" "${site}" 2>/dev/null; then
+    continue
+  fi
   base=$(basename "${site}")
-  [[ "${base}" == "motohub" ]] && continue
-  if sudo grep -q "${DOMAIN}" "${site}" 2>/dev/null; then
     echo "    Removing ${DOMAIN} from sites-enabled/${base} (was sending traffic to wrong app)"
     sudo cp -a "${site}" "/etc/nginx/sites-available/${base}.bak-motohub-$(date +%Y%m%d%H%M%S)" 2>/dev/null \
       || sudo cp -a "${site}" "${site}.bak-motohub-$(date +%Y%m%d%H%M%S)"
     sudo sed -i -E "/server_name/ s/(^|[[:space:]])${DOMAIN_RE}([[:space:]]|;)/\2/g" "${site}"
     sudo sed -i -E "/server_name/ s/[[:space:]]+/ /g" "${site}"
     sudo sed -i -E "/server_name/ s/server_name[[:space:]]*;/server_name _;/" "${site}"
-  fi
-done
+done < <(sudo find /etc/nginx \( -path '*/sites-enabled/*' -o -path '*/sites-available/*' -o -path '*/conf.d/*' \) -type f -print0 2>/dev/null)
 
 write_nginx_motohub() {
   local use_ssl="${1:-0}"
