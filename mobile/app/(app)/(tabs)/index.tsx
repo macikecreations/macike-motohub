@@ -1,5 +1,4 @@
-import { MotohubWeb } from '@/components/MotohubWeb'
-
+/** Route anchor only — WebView lives in _layout.tsx */
 export default function DashboardTab() {
-  return <MotohubWeb path="/" />
+  return null
 }

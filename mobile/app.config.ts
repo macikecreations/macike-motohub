@@ -8,7 +8,7 @@ const projectId = '4781fe43-28e4-425b-ab30-66a85c6a6a77'
 const config: ExpoConfig = {
   name: 'Macike Motohub',
   slug: 'macike-motohub',
-  version: '1.0.2',
+  version: '1.0.3',
   orientation: 'portrait',
   icon: './assets/images/icon.png',
   scheme: 'motohub',

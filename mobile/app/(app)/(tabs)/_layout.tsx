@@ -1,10 +1,12 @@
 import FontAwesome from '@expo/vector-icons/FontAwesome'
-import { Tabs } from 'expo-router'
+import { Tabs, usePathname } from 'expo-router'
 import { Pressable, Text, View, StyleSheet } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { colors, spacing } from '@/lib/theme'
 import { useAuth } from '@/lib/auth'
 import { router } from 'expo-router'
+import { MotohubWeb } from '@/components/MotohubWeb'
+import { webPathFromTabRoute } from '@/lib/tabWebPath'
 
 const tabBarBg = '#0f172a'
 const tabBarBorder = '#1e293b'
@@ -12,6 +14,8 @@ const tabBarBorder = '#1e293b'
 export default function TabLayout() {
   const { logout, user } = useAuth()
   const insets = useSafeAreaInsets()
+  const pathname = usePathname()
+  const webPath = webPathFromTabRoute(pathname)
 
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
@@ -29,9 +33,15 @@ export default function TabLayout() {
           <FontAwesome name="sign-out" size={18} color={colors.muted} />
         </Pressable>
       </View>
+
+      <View style={styles.webArea}>
+        <MotohubWeb key={webPath} path={webPath} />
+      </View>
+
       <Tabs
         screenOptions={{
           headerShown: false,
+          lazy: false,
           tabBarActiveTintColor: '#22d3ee',
           tabBarInactiveTintColor: '#64748b',
           tabBarStyle: {
@@ -43,9 +53,14 @@ export default function TabLayout() {
             paddingTop: 6,
           },
           tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
-          sceneStyle: { backgroundColor: '#0f172a' },
+          sceneStyle: {
+            height: 0,
+            maxHeight: 0,
+            overflow: 'hidden',
+            opacity: 0,
+          },
         }}
-        style={styles.tabs}
+        style={styles.tabsBarOnly}
       >
         <Tabs.Screen
           name="index"
@@ -112,5 +127,6 @@ const styles = StyleSheet.create({
   topTitle: { fontSize: 17, fontWeight: '700', color: '#f1f5f9', flex: 1 },
   topUser: { fontSize: 13, color: colors.muted, marginRight: spacing.sm },
   signOut: { padding: 4 },
-  tabs: { flex: 1 },
+  webArea: { flex: 1, minHeight: 1 },
+  tabsBarOnly: { flexGrow: 0, flexShrink: 0 },
 })

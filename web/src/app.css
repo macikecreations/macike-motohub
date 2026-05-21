@@ -1089,8 +1089,16 @@ html.motohub-app-embed body {
 }
 
 .app-main-embed {
+  flex: 1;
+  min-height: 50vh;
   padding: 0.75rem;
   padding-bottom: 0.5rem;
+}
+
+.app-shell-embed {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
 }
 
 .app-main-embed .page {
