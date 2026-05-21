@@ -8,9 +8,9 @@ After=network.target
 [Service]
 User=www-data
 Group=www-data
-WorkingDirectory=/var/www/motohub/backend
-EnvironmentFile=/var/www/motohub/backend/.env
-ExecStart=/var/www/motohub/backend/venv/bin/gunicorn config.wsgi:application \
+WorkingDirectory=/var/www/macike-motohub/backend
+EnvironmentFile=/var/www/macike-motohub/backend/.env
+ExecStart=/var/www/macike-motohub/backend/venv/bin/gunicorn config.wsgi:application \
     --bind 127.0.0.1:8001 \
     --workers 2 \
     --timeout 120

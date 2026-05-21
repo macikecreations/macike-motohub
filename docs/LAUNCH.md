@@ -18,11 +18,11 @@ On your phone you can use the **website** in Chrome and **Add to Home screen** �
 
 ## VPS layout (one server)
 
-Example domain: `motohub.yourdomain.com`
+Example: `motohub.macike.space` — repo `macike-motohub`
 
 ```
-/var/www/motohub/
-├── backend/          # Django + db.sqlite3 (or Postgres later)
+/var/www/macike-motohub/
+├── backend/          # Django + db.sqlite3
 │   ├── .env          # production secrets
 │   └── venv/
 └── web/dist/         # npm run build output
