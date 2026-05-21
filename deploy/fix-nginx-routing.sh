@@ -169,7 +169,7 @@ if [[ "${HAS_SSL}" != "1" ]]; then
   fi
   if sudo certbot "${CERT_ARGS[@]}"; then
     HAS_SSL=1
-    exec "$0"
+    exec /bin/bash "$0"
   else
     echo "ERROR: certbot failed. Fix DNS/firewall then:"
     echo "  sudo certbot --nginx -d ${DOMAIN}"
