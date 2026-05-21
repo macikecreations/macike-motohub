@@ -257,7 +257,7 @@ export function useBoltDeliveries(
                 )}
             </div>
             <span className="muted field-hint">
-              Prefilled from last order when possible. Separate unpaid trip — not
+              Prefilled from last order when possible. Same trip as the order — not
               added to pasted Bolt pay.
             </span>
           </label>

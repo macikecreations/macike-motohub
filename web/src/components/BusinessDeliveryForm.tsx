@@ -190,8 +190,9 @@ export function useBusinessDeliveries(
         <legend>Business deliveries (Savitok)</legend>
         <p className="muted field-hint">
           Each order is paid separately by <strong>delivery distance only</strong>.
-          Return to base is logged as a <strong>separate unpaid trip</strong> (not
-          mixed into delivery pay). Trips between <strong>00:00 and 09:59</strong>{' '}
+          Return to base is part of the <strong>same trip</strong> (odometer includes
+          return; Savitok pay is on delivery km only). Trips between{' '}
+          <strong>00:00 and 09:59</strong>{' '}
           use Overnight rates automatically. Business week for the 50-order tier is{' '}
           <strong>Mon 00:00 – Sun 23:59</strong>. Up to 3 orders per outing.
         </p>
@@ -348,8 +349,8 @@ export function useBusinessDeliveries(
                   )}
               </div>
               <span className="muted field-hint">
-                Prefilled from your last order when possible. Saved as a separate
-                unpaid trip — does not change Savitok pay.
+                Prefilled from your last order when possible. Counts as one trip with
+                return — does not change Savitok pay.
               </span>
             </label>
             <label>

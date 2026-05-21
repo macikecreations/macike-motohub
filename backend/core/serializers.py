@@ -195,6 +195,14 @@ class TripSerializer(serializers.ModelSerializer):
         required=False,
         allow_null=True,
     )
+    delivery_km = serializers.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        write_only=True,
+        required=False,
+        allow_null=True,
+        help_text="Paid delivery leg only; odometer may include unpaid return km.",
+    )
 
     class Meta:
         model = Trip
@@ -224,6 +232,7 @@ class TripSerializer(serializers.ModelSerializer):
             "trip_income_net",
             "rate_card_breakdown",
             "map_distance_km",
+            "delivery_km",
             "auto_rate_card",
             "created_at",
             "updated_at",
@@ -294,6 +303,7 @@ class TripSerializer(serializers.ModelSerializer):
             data["business_percent"] = pct
 
         map_dist = data.pop("map_distance_km", None)
+        delivery_km = data.pop("delivery_km", None)
         bike = data.get("bike") or (inst.bike if inst else None)
 
         o1 = data.get("odo_start", inst.odo_start if inst else None)
@@ -340,6 +350,21 @@ class TripSerializer(serializers.ModelSerializer):
         if "distance_km" not in data:
             data["distance_km"] = o2 - o1
 
+        dist = data["distance_km"]
+        if delivery_km is not None:
+            if delivery_km <= 0:
+                raise serializers.ValidationError(
+                    {"delivery_km": "Must be greater than zero."}
+                )
+            if delivery_km > dist:
+                raise serializers.ValidationError(
+                    {
+                        "delivery_km": (
+                            "Cannot exceed total trip distance (delivery + return)."
+                        )
+                    }
+                )
+
         fare = data.get("fare_amount", inst.fare_amount if inst else None)
         if "platform_fee" in data:
             fee = data["platform_fee"]
@@ -375,7 +400,7 @@ class TripSerializer(serializers.ModelSerializer):
                 "delivery_category",
                 inst.delivery_category if inst else DeliveryRateCategory.STANDARD,
             )
-            dist = data.get("distance_km")
+            bill_km = delivery_km if delivery_km is not None else dist
 
             if platform == DeliveryPlatform.BOLT:
                 fare = data.get("fare_amount", inst.fare_amount if inst else None)
@@ -387,8 +412,8 @@ class TripSerializer(serializers.ModelSerializer):
                             )
                         }
                     )
-                if dist is not None:
-                    data["billing_distance_km"] = dist
+                if bill_km is not None:
+                    data["billing_distance_km"] = bill_km
                 data["platform_fee"] = data.get("platform_fee") or Decimal("0")
             elif dist is not None:
                 manual_fare = data.get(
@@ -403,7 +428,7 @@ class TripSerializer(serializers.ModelSerializer):
                     info = fare_for_trip(
                         owner=owner,
                         bike=bike,
-                        distance_km=dist,
+                        distance_km=bill_km,
                         usage_type=usage,
                         started_at=started,
                         delivery_category=cat,

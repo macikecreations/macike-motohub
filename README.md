@@ -18,7 +18,7 @@ Personal motorcycle and gig-rider hub: track bikes, trips, fuel, expenses, incom
 
 **Not included:** tax reports (income tax is handled outside this app).
 
-**Mobile:** Expo scaffold exists; the **web app** is the main UI today. **Launch guide:** [docs/LAUNCH.md](docs/LAUNCH.md) (VPS, domain, HTTPS, mobile options).
+**Mobile:** Expo app talks to the same API as the web. **APK build:** [docs/MOBILE-APK.md](docs/MOBILE-APK.md). **Launch guide:** [docs/LAUNCH.md](docs/LAUNCH.md).
 
 ---
 
@@ -59,7 +59,7 @@ macike motohub/
 │       ├── components/       ← layout, map picker, service countdown
 │       ├── pages/            ← login, dashboard, log, bikes, history
 │       └── utils/            ← KES format, maps helpers
-└── mobile/                   ← Expo (React Native) — template only for now
+└── mobile/                   ← Expo app → same /api as web (APK via EAS)
     ├── package.json
     └── app/                  ← expo-router tabs (not wired to API yet)
 ```
@@ -204,7 +204,7 @@ Trip create tips:
 | `backend` | `python manage.py migrate` | Apply DB migrations |
 | `web` | `npm run dev` | Dev server |
 | `web` | `npm run build` | Production build → `web/dist` |
-| `mobile` | `npm start` | Expo dev (not integrated yet) |
+| `mobile` | `npm start` | Expo dev · `npm run build:apk` for Android APK |
 
 ---
 

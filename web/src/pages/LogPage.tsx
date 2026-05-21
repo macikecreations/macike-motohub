@@ -311,11 +311,28 @@ export function LogPage() {
 
           for (let i = 0; i < total; i++) {
             const row = filledRows[i]
-            const km = Number(row.km)
-            const legEnd = currentOdo + km
+            const deliveryKm = Number(row.km)
+            let returnKmLeg = 0
+            if (backToBase) {
+              if (i === total - 1 && outingOdoEnd.trim()) {
+                const dashEnd = Number(outingOdoEnd)
+                if (Number.isFinite(dashEnd) && dashEnd > currentOdo) {
+                  returnKmLeg = dashEnd - currentOdo - deliveryKm
+                }
+              }
+              if (returnKmLeg <= 0) {
+                const fromField = Number(returnKm)
+                returnKmLeg =
+                  Number.isFinite(fromField) && fromField > 0
+                    ? fromField
+                    : deliveryKm
+              }
+            }
+            const tripEnd = currentOdo + deliveryKm + returnKmLeg
 
             const noteParts = [
               `${isBolt ? 'Bolt' : 'Savitok'} order ${i + 1}/${total}`,
+              returnKmLeg > 0 ? `return ${returnKmLeg.toFixed(2)} km` : '',
               tripNotes.trim(),
             ].filter(Boolean)
 
@@ -326,8 +343,9 @@ export function LogPage() {
               usage_type: 'BUSINESS',
               delivery_platform: businessPlatform,
               odo_start: currentOdo.toFixed(1),
-              odo_end: legEnd.toFixed(1),
-              back_to_base: false,
+              odo_end: tripEnd.toFixed(1),
+              back_to_base: returnKmLeg > 0,
+              delivery_km: deliveryKm.toFixed(2),
               location_from: row.from.trim(),
               location_to: row.to.trim(),
               notes: noteParts.join(' · '),
@@ -344,36 +362,7 @@ export function LogPage() {
 
             const created = (await api.createTrip(body)) as Trip
             if (created.fare_amount) paySum += Number(created.fare_amount)
-            currentOdo = legEnd
-          }
-
-          if (backToBase) {
-            let returnKm = unpaidReturnKm
-            if (outingOdoEnd.trim()) {
-              const dashEnd = Number(outingOdoEnd)
-              if (Number.isFinite(dashEnd) && dashEnd > currentOdo) {
-                returnKm = dashEnd - currentOdo
-              }
-            }
-            if (returnKm > 0) {
-              const returnEnd = currentOdo + returnKm
-              await api.createTrip({
-                bike: bike.id,
-                started_at: isoStart,
-                ended_at: isoEnd,
-                usage_type: 'BUSINESS',
-                delivery_platform: businessPlatform,
-                odo_start: currentOdo.toFixed(1),
-                odo_end: returnEnd.toFixed(1),
-                back_to_base: true,
-                fare_amount: '0',
-                platform_fee: '0',
-                notes: ['Return to base (unpaid)', tripNotes.trim()]
-                  .filter(Boolean)
-                  .join(' · '),
-              })
-              currentOdo = returnEnd
-            }
+            currentOdo = tripEnd
           }
 
           await reloadBikes()

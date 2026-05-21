@@ -301,6 +301,36 @@ class BikeSyncTests(TestCase):
         self.assertEqual(trip.fare_amount, Decimal("100.00"))
         self.assertEqual(trip.distance_km, Decimal("3.0"))
 
+    def test_delivery_with_return_is_one_trip(self):
+        """Paid delivery + unpaid return on one row; fare uses delivery_km only."""
+        now = timezone.now()
+        from .serializers import TripSerializer
+        from rest_framework.test import APIRequestFactory
+
+        factory = APIRequestFactory()
+        request = factory.post("/")
+        request.user = self.user
+        ser = TripSerializer(
+            data={
+                "bike": self.bike.id,
+                "started_at": now.isoformat(),
+                "ended_at": now.isoformat(),
+                "odo_start": "1000.0",
+                "odo_end": "1010.0",
+                "delivery_km": "5.0",
+                "usage_type": "BUSINESS",
+                "delivery_platform": "SAVITOK",
+                "back_to_base": True,
+            },
+            context={"request": request},
+        )
+        self.assertTrue(ser.is_valid(), ser.errors)
+        trip = ser.save()
+        self.assertEqual(trip.distance_km, Decimal("10.0"))
+        self.assertEqual(trip.billing_distance_km, Decimal("5.0"))
+        self.assertEqual(trip.fare_amount, Decimal("120.00"))
+        self.assertTrue(trip.back_to_base)
+
     def test_back_to_base_does_not_change_pay(self):
         self.assertEqual(billing_distance_km(Decimal("5"), True), Decimal("5"))
         plain = calculate_savitok_fare(

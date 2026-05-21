@@ -263,7 +263,7 @@ class Trip(models.Model):
     )
     back_to_base = models.BooleanField(
         default=False,
-        help_text="Returned to base after deliveries (not paid; for records only).",
+        help_text="Trip includes return to base; pay uses billing_distance_km only.",
     )
     billing_distance_km = models.DecimalField(
         max_digits=10,
