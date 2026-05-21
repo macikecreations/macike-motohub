@@ -42,7 +42,7 @@ const config: ExpoConfig = {
     apiUrl,
     router: {},
     eas: {
-      projectId: process.env.EAS_PROJECT_ID,
+      projectId: '4781fe43-28e4-425b-ab30-66a85c6a6a77',
     },
   },
 }
