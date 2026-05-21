@@ -16,6 +16,7 @@ const BIKE_KEY = 'motohub_selected_bike_id'
 type BikeContextValue = {
   bikes: Bike[]
   selectedBike: Bike | null
+  selectedBikeId: number | null
   loading: boolean
   setSelectedBikeId: (id: number) => void
   reloadBikes: () => Promise<void>
@@ -70,6 +71,7 @@ export function BikeProvider({ children }: { children: ReactNode }) {
       value={{
         bikes,
         selectedBike,
+        selectedBikeId: selectedId,
         loading,
         setSelectedBikeId,
         reloadBikes,

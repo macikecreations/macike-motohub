@@ -14,6 +14,7 @@ export default function TabLayout() {
         tabBarActiveTintColor: colors.accent,
         headerStyle: { backgroundColor: colors.surface },
         headerTintColor: colors.text,
+        headerTitle: 'Macike Motohub',
         headerRight: () => (
           <Pressable
             onPress={async () => {
@@ -42,6 +43,15 @@ export default function TabLayout() {
           title: 'Log',
           tabBarIcon: ({ color }) => (
             <FontAwesome name="plus-circle" size={24} color={color} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="history"
+        options={{
+          title: 'History',
+          tabBarIcon: ({ color }) => (
+            <FontAwesome name="history" size={22} color={color} />
           ),
         }}
       />

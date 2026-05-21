@@ -1,71 +1,85 @@
 # Macike Motohub — Android APK
 
-The mobile app uses the **same Django API** as the website (`https://motohub.macike.space/api`). One account, one database on the server.
+The mobile app uses the **same website and API** as your VPS deployment.
 
-## What the app does
+## How the app works (feature parity)
 
-- Sign in / register (JWT, same as web)
-- Dashboard (today + month stats, recent activity)
-- Log **Savitok** / **Bolt** deliveries and **fuel** expenses
-- Select / add bikes
+After native **Sign in**, each tab loads the **live website** inside the app:
 
-## Dev on your PC
+| Tab | Website page |
+|-----|----------------|
+| Dashboard | `/` |
+| Log | `/log` |
+| History | `/history` |
+| Bikes | `/bikes` |
+
+Your JWT tokens are injected into the page, so you see the **exact same UI and features** as Chrome — including maps, full Savitok/Bolt logging, bike edit, charts, and deletes.
+
+When you **deploy updates to the VPS** (`git pull` + `install-ubuntu.sh`), the app picks them up on the next refresh **without rebuilding the APK**.
+
+## Push updates to phones
+
+### Website / in-app UI changes (most updates)
+
+Deploy on the server only:
 
 ```bash
-cd mobile
-npm install
-copy .env.example .env
-npx expo start
+cd /var/www/macike-motohub && git pull && bash deploy/install-ubuntu.sh
 ```
 
-Scan the QR code with **Expo Go**, or press `a` for Android emulator.
+Users: pull down to refresh in the app, or reopen a tab.
 
-## Build an installable APK (EAS)
+### App shell changes (login screen, tabs, WebView)
 
-Requires a free [Expo](https://expo.dev) account.
+Rebuild APK on your PC:
 
-```bash
+```powershell
+cd "c:\Users\macike\Desktop\macike motohub\mobile"
+npm run build:apk
+```
+
+Install the new `.apk` from the Expo build link.
+
+Optional — small native JS changes without new APK ([EAS Update](https://docs.expo.dev/eas-update/introduction/)):
+
+```powershell
 cd mobile
+eas update:configure
+eas update --branch production --message "Describe change"
+```
+
+## Build APK (first time)
+
+```powershell
+cd "c:\Users\macike\Desktop\macike motohub\mobile"
 npm install
 npm install -g eas-cli
 eas login
-eas build:configure
-eas build -p android --profile preview
+npm run build:apk
 ```
 
-When the build finishes, Expo gives a **download link** for the `.apk`. Install it on your phone (allow “unknown sources” if asked).
+`app.config.ts` must include your EAS `projectId` (from `eas build:configure`).
 
-### Profiles (`eas.json`)
+## Dev on PC
 
-| Profile | Output | API URL |
-|---------|--------|---------|
-| `preview` | APK (internal) | `https://motohub.macike.space/api` |
-| `production` | APK | same |
-
-Change the API URL in `eas.json` → `build.*.env.EXPO_PUBLIC_API_URL` or in `mobile/.env` before building.
-
-## Local APK without EAS (advanced)
-
-```bash
+```powershell
 cd mobile
-npx expo prebuild --platform android
-cd android
-./gradlew assembleRelease
+npx expo start
 ```
 
-You must configure signing. EAS is the recommended path.
+Expo Go will not inject auth into the website the same way — use a **preview APK** or the website in Chrome for full testing.
 
-## Backend notes
+## URLs
 
-- Native apps **do not need CORS** (only browsers do).
-- Ensure the VPS API is up and nginx routes `motohub.macike.space` to Motohub (not sme_erp).
-- Use the **same username/password** you created on the website (or `createsuperuser` on the server).
+| Variable | Default |
+|----------|---------|
+| `EXPO_PUBLIC_WEB_URL` | `https://motohub.macike.space` |
+| `EXPO_PUBLIC_API_URL` | `https://motohub.macike.space/api` |
 
-## Troubleshooting
+Change in `mobile/eas.json` before `npm run build:apk` if needed.
 
-| Issue | Fix |
-|-------|-----|
-| “Session expired” / 401 | Sign in again; server `.env` must allow your domain |
-| Network error | Check `EXPO_PUBLIC_API_URL`; phone needs internet |
-| Empty bikes | Add a bike in the app or on the website (same account) |
-| Can’t install APK | Enable install from unknown sources for your browser/files app |
+## Requirements
+
+- Phone has internet
+- `https://motohub.macike.space` must be up (Motohub nginx + `motohub-api`, not sme_erp)
+- Same username/password as the website

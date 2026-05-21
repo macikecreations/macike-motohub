@@ -10,7 +10,7 @@ import {
 import { login } from '@/lib/api'
 import { useAuth } from '@/lib/auth'
 import { colors, spacing } from '@/lib/theme'
-import { getApiBaseUrl } from '@/lib/config'
+import { getWebBaseUrl } from '@/lib/web'
 import {
   Button,
   ErrorText,
@@ -50,7 +50,7 @@ export default function LoginScreen() {
         <ScrollView contentContainerStyle={styles.pad}>
           <Title>Macike Motohub</Title>
           <Text style={styles.muted}>
-            Same account as the website. API: {getApiBaseUrl()}
+            Same account as the website ({getWebBaseUrl()})
           </Text>
           <Label
             children="Username"

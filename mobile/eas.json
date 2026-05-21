@@ -14,7 +14,8 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://motohub.macike.space/api"
+        "EXPO_PUBLIC_API_URL": "https://motohub.macike.space/api",
+        "EXPO_PUBLIC_WEB_URL": "https://motohub.macike.space"
       }
     },
     "production": {
@@ -22,7 +23,8 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://motohub.macike.space/api"
+        "EXPO_PUBLIC_API_URL": "https://motohub.macike.space/api",
+        "EXPO_PUBLIC_WEB_URL": "https://motohub.macike.space"
       }
     }
   },

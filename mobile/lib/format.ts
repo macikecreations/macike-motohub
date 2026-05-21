@@ -1,13 +1,23 @@
-export function fmtKes(n: string | number | null | undefined): string {
-  const v = Number(n)
-  if (!Number.isFinite(v)) return '—'
-  return `KES ${v.toLocaleString('en-KE', { maximumFractionDigits: 0 })}`
+const KES = new Intl.NumberFormat('en-KE', {
+  style: 'currency',
+  currency: 'KES',
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 0,
+})
+
+export function fmtKes(v: string | number | null | undefined) {
+  if (v == null || v === '') return '—'
+  return KES.format(Number(v))
 }
 
-export function fmtNum(n: string | number | null | undefined, digits = 1): string {
-  const v = Number(n)
-  if (!Number.isFinite(v)) return '—'
-  return v.toFixed(digits)
+export function fmtNum(v: string | number | null | undefined, digits = 1) {
+  if (v == null || v === '') return '—'
+  return Number(v).toFixed(digits)
+}
+
+export function fmtLiters(v: string | number | null | undefined) {
+  if (v == null || v === '') return '—'
+  return `${Number(v).toFixed(2)} L`
 }
 
 export function suggestedOdoStart(bike: {

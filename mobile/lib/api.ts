@@ -1,15 +1,19 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { getApiBaseUrl } from './config'
 import { parseApiError } from './errors'
+import type { DeliveryRatePreview } from './rateCard'
 import type {
   ActivityItem,
   Bike,
   Dashboard,
-  DeliveryRateCategory,
-  DeliveryRatePreview,
+  DailyDistance,
   Expense,
+  ExpenseCategory,
+  IncomeEntry,
   Paginated,
   Trip,
+  DeliveryRateCategory,
+  UsageType,
   User,
 } from './types'
 
@@ -131,15 +135,26 @@ export const api = {
   bikes: () => request<Paginated<Bike>>('/bikes/'),
   createBike: (body: Record<string, unknown>) =>
     request<Bike>('/bikes/', { method: 'POST', body: JSON.stringify(body) }),
-  getBike: (id: number) => request<Bike>(`/bikes/${id}/`),
+  updateBike: (id: number, body: Record<string, unknown>) =>
+    request<Bike>(`/bikes/${id}/`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    }),
   dashboard: (bikeId: number, year: number, month: number) =>
     request<Dashboard>(
       `/dashboard/?bike=${bikeId}&year=${year}&month=${month}`,
     ),
-  activity: (bikeId: number, limit = 12) =>
+  activity: (bikeId: number, limit = 15) =>
     request<{ results: ActivityItem[] }>(
       `/activity/?bike=${bikeId}&limit=${limit}`,
     ),
+  getBike: (id: number) => request<Bike>(`/bikes/${id}/`),
+  trips: (bikeId: number) =>
+    request<Paginated<Trip>>(`/trips/?bike=${bikeId}`),
+  expenses: (bikeId: number) =>
+    request<Paginated<Expense>>(`/expenses/?bike=${bikeId}`),
+  income: (bikeId: number) =>
+    request<Paginated<IncomeEntry>>(`/income/?bike=${bikeId}`),
   createTrip: (body: Record<string, unknown>) =>
     request<Trip>('/trips/', { method: 'POST', body: JSON.stringify(body) }),
   createExpense: (body: Record<string, unknown>) =>
@@ -147,17 +162,44 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(body),
     }),
+  createIncome: (body: Record<string, unknown>) =>
+    request('/income/', { method: 'POST', body: JSON.stringify(body) }),
+  deleteTrip: (id: number) =>
+    request<void>(`/trips/${id}/`, { method: 'DELETE' }),
+  deleteExpense: (id: number) =>
+    request<void>(`/expenses/${id}/`, { method: 'DELETE' }),
+  deleteIncome: (id: number) =>
+    request<void>(`/income/${id}/`, { method: 'DELETE' }),
+  dailyKm: (bikeId: number) =>
+    request<Paginated<DailyDistance>>(`/daily-km/?bike=${bikeId}`),
+  createDailyKm: (body: Record<string, unknown>) =>
+    request('/daily-km/', { method: 'POST', body: JSON.stringify(body) }),
+  deleteDailyKm: (id: number) =>
+    request<void>(`/daily-km/${id}/`, { method: 'DELETE' }),
+  geocodeSearch: (q: string) =>
+    request<{ results: { label: string; lat: string; lng: string }[] }>(
+      `/geocode/?q=${encodeURIComponent(q)}`,
+    ),
+  geocodeReverse: (lat: number, lng: number) =>
+    request<{ results: { label: string; lat: string; lng: string }[] }>(
+      `/geocode/?lat=${lat}&lng=${lng}`,
+    ),
+  routeDistance: (fromLat: number, fromLng: number, toLat: number, toLng: number) =>
+    request<{ distance_km: string; geometry: [number, number][] }>(
+      `/route-distance/?from_lat=${fromLat}&from_lng=${fromLng}&to_lat=${toLat}&to_lng=${toLng}`,
+    ),
   deliveryRatePreview: (params: {
     bike: number
     distance_km: number
     category?: DeliveryRateCategory
+    back_to_base?: boolean
     at?: string
   }) => {
     const q = new URLSearchParams({
       bike: String(params.bike),
       distance_km: String(params.distance_km),
       category: params.category ?? 'STANDARD',
-      back_to_base: 'false',
+      back_to_base: params.back_to_base ? 'true' : 'false',
     })
     if (params.at) q.set('at', params.at)
     return request<DeliveryRatePreview>(`/delivery-rate/?${q}`)
@@ -165,13 +207,19 @@ export const api = {
 }
 
 export const CURRENCY = 'KES'
-export const DELIVERY_CATEGORIES: {
-  value: DeliveryRateCategory
-  label: string
-}[] = [
-  { value: 'STANDARD', label: 'Standard' },
-  { value: 'OVERNIGHT', label: 'Overnight' },
-  { value: 'RECOVERY', label: 'Recovery' },
-  { value: 'ECONOMY', label: 'Economy' },
-  { value: 'SWYFT_7KM', label: 'Swyft 7 km' },
+
+export const EXPENSE_CATEGORIES: { value: ExpenseCategory; label: string }[] = [
+  { value: 'FUEL', label: 'Fuel' },
+  { value: 'REPAIR', label: 'Repair' },
+  { value: 'SERVICING', label: 'Servicing' },
+  { value: 'INSURANCE', label: 'Insurance' },
+  { value: 'PARKING', label: 'Parking' },
+  { value: 'FINE', label: 'Fine' },
+  { value: 'OTHER', label: 'Other' },
+]
+
+export const USAGE_TYPES: { value: UsageType; label: string }[] = [
+  { value: 'PERSONAL', label: 'Personal' },
+  { value: 'BUSINESS', label: 'Business' },
+  { value: 'MIXED', label: 'Mixed' },
 ]
