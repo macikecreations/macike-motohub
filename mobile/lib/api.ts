@@ -80,15 +80,35 @@ async function request<T>(
   return res.json() as Promise<T>
 }
 
+function wrapFetchError(e: unknown, url: string): Error {
+  if (e instanceof TypeError) {
+    return new Error(
+      `Cannot reach the server at ${url}. Check phone internet, or the API may be down (try the website in Chrome).`,
+    )
+  }
+  return e instanceof Error ? e : new Error(String(e))
+}
+
 export async function login(username: string, password: string) {
-  const res = await fetch(`${getApiBaseUrl()}/auth/token/`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ username, password }),
-  })
+  const url = `${getApiBaseUrl()}/auth/token/`
+  let res: Response
+  try {
+    res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password }),
+    })
+  } catch (e) {
+    throw wrapFetchError(e, url)
+  }
   if (!res.ok) {
+    if (res.status === 503 || res.status === 502) {
+      throw new Error(
+        'Server is temporarily unavailable. Ask admin to restart motohub-api on the VPS.',
+      )
+    }
     const err = (await res.json().catch(() => ({}))) as { detail?: string }
-    throw new Error(err.detail || 'Invalid credentials')
+    throw new Error(err.detail || `Sign in failed (${res.status})`)
   }
   const data = (await res.json()) as { access: string; refresh: string }
   await setTokens(data.access, data.refresh)

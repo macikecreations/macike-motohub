@@ -21,13 +21,16 @@ echo ""
 echo "--- 1) Who answers HTTPS for this host? (from this server) ---"
 body=$(curl -sk "https://127.0.0.1/" -H "Host: ${DOMAIN}" 2>/dev/null | head -c 2000 || true)
 if echo "${body}" | grep -qi "Macike Motohub"; then
-  echo "OK: HTTPS already serves Motohub static app."
-  exit 0
+  echo "OK: HTTPS already serves Motohub static app (will still re-apply nginx config)."
 elif echo "${body}" | grep -qi "DisallowedHost\|sme_erp\|dashboard"; then
-  echo "PROBLEM: HTTPS still goes to sme_erp Django (this is what your browser shows)."
+  echo "PROBLEM: HTTPS goes to sme_erp on port 8000 — not Motohub. Fixing nginx…"
 else
   echo "WARN: HTTPS response unclear ($(echo "${body}" | head -c 80)…)"
 fi
+
+echo ""
+echo "--- 1b) nginx: who owns ${DOMAIN} on port 443? ---"
+sudo grep -rn "server_name\|proxy_pass\|listen.*443" /etc/nginx/sites-enabled/ 2>/dev/null | grep -E "${DOMAIN}|8000|8001|default_server" || true
 
 echo ""
 echo "--- 2) Motohub API on :${GUNICORN_PORT} (bypass nginx) ---"
@@ -55,6 +58,15 @@ while IFS= read -r -d '' f; do
     sudo sed -i -E "/server_name/ s/server_name[[:space:]]*;/server_name _;/" "$f"
   fi
 done < <(sudo find /etc/nginx -type f \( -path '*/sites-enabled/*' -o -path '*/sites-available/*' -o -path '*/conf.d/*' \) -print0 2>/dev/null)
+
+echo ""
+echo "--- 4b) Other sites still listing ${DOMAIN}? ---"
+bad=$(sudo grep -rl "${DOMAIN}" /etc/nginx/sites-enabled/ 2>/dev/null | grep -v motohub || true)
+if [[ -n "${bad}" ]]; then
+  echo "    WARN: still in: ${bad}"
+else
+  echo "    OK: only motohub site uses ${DOMAIN}"
+fi
 
 echo ""
 echo "--- 5) Write / enable motohub nginx site ---"
