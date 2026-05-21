@@ -57,6 +57,26 @@ if [[ -f /etc/letsencrypt/live/${DOMAIN}/fullchain.pem ]]; then
   echo "[OK]   SSL cert already exists for ${DOMAIN}"
 fi
 
+if [[ -f "${APP_ROOT}/backend/.env" ]]; then
+  if grep -q "^DJANGO_ALLOWED_HOSTS=.*${DOMAIN}" "${APP_ROOT}/backend/.env" 2>/dev/null; then
+    echo "[OK]   DJANGO_ALLOWED_HOSTS includes ${DOMAIN}"
+  else
+    echo "[WARN] backend/.env missing ${DOMAIN} in DJANGO_ALLOWED_HOSTS (install script will fix)"
+  fi
+fi
+
+if ss -tln 2>/dev/null | grep -q ":${GUNICORN_PORT} "; then
+  code=$(curl -s -o /dev/null -w "%{http_code}" -H "Host: ${DOMAIN}" "http://127.0.0.1:${GUNICORN_PORT}/api/auth/me/" 2>/dev/null || echo "000")
+  if [[ "${code}" == "401" || "${code}" == "403" ]]; then
+    echo "[OK]   Motohub API on :${GUNICORN_PORT} responds for Host: ${DOMAIN} (HTTP ${code})"
+  elif [[ "${code}" == "400" ]]; then
+    echo "[FAIL] Motohub API returns 400 — add ${DOMAIN} to DJANGO_ALLOWED_HOSTS and restart motohub-api"
+    ok=false
+  else
+    echo "[WARN] Motohub API on :${GUNICORN_PORT} returned HTTP ${code} (expected 401 if running)"
+  fi
+fi
+
 echo ""
 if $ok; then
   echo "Preflight passed. Run: cd ${APP_ROOT} && bash deploy/install-ubuntu.sh"

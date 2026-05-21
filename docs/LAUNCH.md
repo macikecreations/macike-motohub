@@ -213,8 +213,14 @@ After Option B works:
 ## Checklist
 
 - [ ] Domain DNS → VPS IP  
-- [ ] `.env` with strong `DJANGO_SECRET_KEY`, `DEBUG=False`  
-- [ ] `migrate` + test login on HTTPS  
+- [ ] `git clone` → `/var/www/macike-motohub`  
+- [ ] `bash deploy/install-ubuntu.sh` (creates `.env`, nginx `motohub`, `motohub-api` on port **8001**)  
+- [ ] nginx `server_name motohub.macike.space` → Motohub (not another app like `sme_erp`)  
+- [ ] `DJANGO_ALLOWED_HOSTS=motohub.macike.space` in `backend/.env`  
+- [ ] HTTPS (`certbot`) + `createsuperuser`  
 - [ ] Backup plan for `db.sqlite3`  
 - [ ] Phone: Add to Home screen  
+
+**DisallowedHost** showing `/var/www/sme_erp/` in the traceback? That is the wrong Django app — see [DEPLOY-macike.space.md](./DEPLOY-macike.space.md#disallowedhost-on-motohubmacikespace).
+
 - [ ] Mobile native app: only if you still need it after using web for 1–2 weeks  

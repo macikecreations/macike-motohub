@@ -81,7 +81,20 @@ DJANGO_TIME_ZONE=Africa/Nairobi
 EOF
   echo "==> Created backend/.env"
 else
-  echo "==> backend/.env exists — not overwriting"
+  echo "==> backend/.env exists — ensuring ALLOWED_HOSTS includes ${DOMAIN}"
+  if ! grep -q "^DJANGO_ALLOWED_HOSTS=.*${DOMAIN}" .env 2>/dev/null; then
+    if grep -q "^DJANGO_ALLOWED_HOSTS=" .env; then
+      sed -i "s/^DJANGO_ALLOWED_HOSTS=.*/DJANGO_ALLOWED_HOSTS=${DOMAIN}/" .env
+    else
+      echo "DJANGO_ALLOWED_HOSTS=${DOMAIN}" >> .env
+    fi
+  fi
+  if ! grep -q "^CORS_ALLOWED_ORIGINS=.*${SITE_URL}" .env 2>/dev/null; then
+    grep -q "^CORS_ALLOWED_ORIGINS=" .env && sed -i "s|^CORS_ALLOWED_ORIGINS=.*|CORS_ALLOWED_ORIGINS=${SITE_URL}|" .env || echo "CORS_ALLOWED_ORIGINS=${SITE_URL}" >> .env
+  fi
+  if ! grep -q "^CSRF_TRUSTED_ORIGINS=.*${SITE_URL}" .env 2>/dev/null; then
+    grep -q "^CSRF_TRUSTED_ORIGINS=" .env && sed -i "s|^CSRF_TRUSTED_ORIGINS=.*|CSRF_TRUSTED_ORIGINS=${SITE_URL}|" .env || echo "CSRF_TRUSTED_ORIGINS=${SITE_URL}" >> .env
+  fi
 fi
 
 ./venv/bin/python manage.py migrate --noinput
@@ -119,13 +132,63 @@ sudo systemctl daemon-reload
 sudo systemctl enable motohub-api
 sudo systemctl restart motohub-api
 
-echo "==> Nginx site (subdomain only: ${DOMAIN})..."
-sudo tee /etc/nginx/sites-available/motohub >/dev/null <<EOF
-# Macike Motohub — subdomain only; does not affect other server_name blocks.
+# Wait for gunicorn (avoids nginx pointing at a dead upstream during verify)
+for _ in 1 2 3 4 5; do
+  if curl -sf -o /dev/null -H "Host: ${DOMAIN}" "http://127.0.0.1:${GUNICORN_PORT}/api/auth/me/" 2>/dev/null; then
+    break
+  fi
+  sleep 1
+done
+
+echo "==> Nginx: stop other sites from claiming ${DOMAIN}..."
+DOMAIN_RE="${DOMAIN//./\\.}"
+for site in /etc/nginx/sites-enabled/*; do
+  [[ -e "${site}" ]] || continue
+  base=$(basename "${site}")
+  [[ "${base}" == "motohub" ]] && continue
+  if sudo grep -q "${DOMAIN}" "${site}" 2>/dev/null; then
+    echo "    Removing ${DOMAIN} from sites-enabled/${base} (was sending traffic to wrong app)"
+    sudo cp -a "${site}" "/etc/nginx/sites-available/${base}.bak-motohub-$(date +%Y%m%d%H%M%S)" 2>/dev/null \
+      || sudo cp -a "${site}" "${site}.bak-motohub-$(date +%Y%m%d%H%M%S)"
+    sudo sed -i -E "/server_name/ s/(^|[[:space:]])${DOMAIN_RE}([[:space:]]|;)/\2/g" "${site}"
+    sudo sed -i -E "/server_name/ s/[[:space:]]+/ /g" "${site}"
+    sudo sed -i -E "/server_name/ s/server_name[[:space:]]*;/server_name _;/" "${site}"
+  fi
+done
+
+write_nginx_motohub() {
+  local use_ssl="${1:-0}"
+  local ssl_include=""
+  if [[ -f /etc/letsencrypt/options-ssl-nginx.conf ]]; then
+    ssl_include="    include /etc/letsencrypt/options-ssl-nginx.conf;
+    include /etc/letsencrypt/ssl-dhparams.pem;"
+  fi
+
+  if [[ "${use_ssl}" == "1" && -f "/etc/letsencrypt/live/${DOMAIN}/fullchain.pem" ]]; then
+    sudo tee /etc/nginx/sites-available/motohub >/dev/null <<EOF
+# Macike Motohub — ${DOMAIN} only (not sme_erp / other apps).
 server {
     listen 80;
     listen [::]:80;
     server_name ${DOMAIN};
+
+    location /.well-known/acme-challenge/ {
+        root /var/www/html;
+    }
+
+    location / {
+        return 301 https://\$host\$request_uri;
+    }
+}
+
+server {
+    listen 443 ssl http2;
+    listen [::]:443 ssl http2;
+    server_name ${DOMAIN};
+
+    ssl_certificate     /etc/letsencrypt/live/${DOMAIN}/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/${DOMAIN}/privkey.pem;
+${ssl_include}
 
     root ${APP_ROOT}/web/dist;
     index index.html;
@@ -149,16 +212,61 @@ server {
     }
 }
 EOF
+  else
+    sudo tee /etc/nginx/sites-available/motohub >/dev/null <<EOF
+# Macike Motohub — ${DOMAIN} only (not sme_erp / other apps).
+server {
+    listen 80;
+    listen [::]:80;
+    server_name ${DOMAIN};
+
+    root ${APP_ROOT}/web/dist;
+    index index.html;
+
+    location /.well-known/acme-challenge/ {
+        root /var/www/html;
+    }
+
+    location / {
+        try_files \$uri \$uri/ /index.html;
+    }
+
+    location /api/ {
+        proxy_pass http://127.0.0.1:${GUNICORN_PORT};
+        proxy_set_header Host \$host;
+        proxy_set_header X-Real-IP \$remote_addr;
+        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto \$scheme;
+    }
+
+    location /admin/ {
+        proxy_pass http://127.0.0.1:${GUNICORN_PORT};
+        proxy_set_header Host \$host;
+        proxy_set_header X-Forwarded-Proto \$scheme;
+    }
+}
+EOF
+  fi
+}
+
+HAS_SSL=0
+if [[ -f "/etc/letsencrypt/live/${DOMAIN}/fullchain.pem" ]]; then
+  HAS_SSL=1
+  echo "==> SSL cert found for ${DOMAIN}"
+fi
+
+echo "==> Nginx site (subdomain only: ${DOMAIN})..."
+write_nginx_motohub "${HAS_SSL}"
 
 sudo ln -sf /etc/nginx/sites-available/motohub /etc/nginx/sites-enabled/motohub
-# Do NOT remove default or other sites — required when this VPS hosts multiple apps.
+# Do NOT remove default or other sites — only remove ${DOMAIN} from their server_name.
 
 if ! sudo nginx -t; then
   echo "ERROR: nginx config test failed. Fix conflicts above before reload."
   exit 1
 fi
 sudo systemctl reload nginx
-echo "==> nginx reloaded (other sites unchanged)"
+echo "==> nginx reloaded"
 
 if [[ "${SKIP_CERTBOT:-}" != "1" ]]; then
   echo "==> HTTPS for ${DOMAIN} only..."
@@ -170,15 +278,65 @@ if [[ "${SKIP_CERTBOT:-}" != "1" ]]; then
   fi
   if sudo certbot "${CERT_ARGS[@]}" 2>/dev/null; then
     echo "==> SSL OK for ${DOMAIN}"
+    HAS_SSL=1
   else
     echo "==> Certbot skipped or failed. When DNS is ready:"
     echo "    sudo certbot --nginx -d ${DOMAIN}"
+    echo "    Then re-run: bash deploy/install-ubuntu.sh"
+    if [[ "${HAS_SSL}" != "1" ]]; then
+      echo "WARN: https://${DOMAIN}/ may hit another site's default_server until SSL is on the motohub block."
+    fi
   fi
 else
   echo "==> SKIP_CERTBOT=1 — add HTTPS manually"
 fi
 
+if [[ "${HAS_SSL}" == "1" ]]; then
+  echo "==> Rewriting nginx with HTTPS block for ${DOMAIN}..."
+  write_nginx_motohub 1
+  sudo nginx -t
+  sudo systemctl reload nginx
+fi
+
+echo "==> Verify nginx routes ${DOMAIN} to Motohub (not sme_erp)..."
+verify_failed=false
+body=$(curl -sf "http://127.0.0.1/" -H "Host: ${DOMAIN}" 2>/dev/null | head -c 8000 || true)
+if echo "${body}" | grep -qi "Macike Motohub"; then
+  echo "    [OK] HTTP serves Motohub static app"
+elif echo "${body}" | grep -qi "DisallowedHost\|sme_erp\|dashboard"; then
+  echo "    [FAIL] HTTP still hits another Django app (e.g. sme_erp). Check: sudo nginx -T | grep -A20 ${DOMAIN}"
+  verify_failed=true
+else
+  echo "    [WARN] HTTP response unclear — open http://${DOMAIN}/ in a browser"
+fi
+
+api_code=$(curl -s -o /dev/null -w "%{http_code}" -H "Host: ${DOMAIN}" "http://127.0.0.1/api/auth/me/" 2>/dev/null || echo "000")
+if [[ "${api_code}" == "401" || "${api_code}" == "403" ]]; then
+  echo "    [OK] /api/ via nginx -> Motohub (HTTP ${api_code})"
+elif [[ "${api_code}" == "400" ]]; then
+  echo "    [FAIL] /api/ returns 400 DisallowedHost — check backend/.env DJANGO_ALLOWED_HOSTS"
+  verify_failed=true
+else
+  echo "    [WARN] /api/ returned HTTP ${api_code}"
+fi
+
+if [[ "${HAS_SSL}" == "1" ]]; then
+  body_ssl=$(curl -sfk "https://127.0.0.1/" -H "Host: ${DOMAIN}" 2>/dev/null | head -c 8000 || true)
+  if echo "${body_ssl}" | grep -qi "Macike Motohub"; then
+    echo "    [OK] HTTPS serves Motohub static app"
+  elif echo "${body_ssl}" | grep -qi "DisallowedHost\|sme_erp\|dashboard"; then
+    echo "    [FAIL] HTTPS still hits another Django app — re-run certbot or fix default_server on port 443"
+    verify_failed=true
+  fi
+fi
+
+if $verify_failed; then
+  echo ""
+  echo "Install finished but routing check failed. Other sites are unchanged except ${DOMAIN} removed from their server_name."
+  exit 1
+fi
+
 echo ""
 echo "Done: ${SITE_URL}"
-echo "Other nginx sites: still in /etc/nginx/sites-enabled/"
+echo "Other nginx sites: still enabled (without ${DOMAIN} in server_name)"
 echo "Create user: cd ${APP_ROOT}/backend && ./venv/bin/python manage.py createsuperuser"
