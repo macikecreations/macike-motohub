@@ -18,7 +18,7 @@ Personal motorcycle and gig-rider hub: track bikes, trips, fuel, expenses, incom
 
 **Not included:** tax reports (income tax is handled outside this app).
 
-**Mobile:** Expo app talks to the same API as the web. **APK build:** [docs/MOBILE-APK.md](docs/MOBILE-APK.md). **Launch guide:** [docs/LAUNCH.md](docs/LAUNCH.md).
+**Mobile:** Expo app loads the live website — **most updates need no new APK** ([docs/UPDATES.md](docs/UPDATES.md)). **APK build:** [docs/MOBILE-APK.md](docs/MOBILE-APK.md). **Launch guide:** [docs/LAUNCH.md](docs/LAUNCH.md).
 
 ---
 
