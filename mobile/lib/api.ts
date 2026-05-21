@@ -84,10 +84,26 @@ async function request<T>(
   return res.json() as Promise<T>
 }
 
+function nginxRoutingHint(body: string): string | null {
+  if (
+    body.includes('DisallowedHost') ||
+    body.includes('motohub.macike.space') && body.includes('ALLOWED_HOSTS') ||
+    body.includes('/var/www/sme_erp')
+  ) {
+    return (
+      'The server is routing motohub.macike.space to the wrong app (sme_erp). ' +
+      'On the VPS run: cd /var/www/macike-motohub && bash deploy/fix-nginx-routing.sh'
+    )
+  }
+  return null
+}
+
 function wrapFetchError(e: unknown, url: string): Error {
   if (e instanceof TypeError) {
     return new Error(
-      `Cannot reach the server at ${url}. Check phone internet, or the API may be down (try the website in Chrome).`,
+      `Cannot reach ${url}. Check phone internet and Wi‑Fi. ` +
+        'If the website also fails in Chrome, the VPS needs nginx/SSL fixed ' +
+        '(run deploy/fix-nginx-routing.sh).',
     )
   }
   return e instanceof Error ? e : new Error(String(e))
@@ -111,8 +127,17 @@ export async function login(username: string, password: string) {
         'Server is temporarily unavailable. Ask admin to restart motohub-api on the VPS.',
       )
     }
-    const err = (await res.json().catch(() => ({}))) as { detail?: string }
-    throw new Error(err.detail || `Sign in failed (${res.status})`)
+    const raw = await res.text().catch(() => '')
+    const routing = nginxRoutingHint(raw)
+    if (routing) throw new Error(routing)
+    let detail = ''
+    try {
+      const err = JSON.parse(raw) as { detail?: string }
+      detail = err.detail || ''
+    } catch {
+      /* not JSON */
+    }
+    throw new Error(detail || `Sign in failed (${res.status})`)
   }
   const data = (await res.json()) as { access: string; refresh: string }
   await setTokens(data.access, data.refresh)

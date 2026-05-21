@@ -179,13 +179,29 @@ if [[ "${HAS_SSL}" != "1" ]]; then
 fi
 
 echo ""
-echo "--- 7) Verify ---"
+echo "--- 7) Verify site + API ---"
 body=$(curl -sk "https://127.0.0.1/" -H "Host: ${DOMAIN}" 2>/dev/null | head -c 2000 || true)
-if echo "${body}" | grep -qi "Macike Motohub"; then
-  echo "SUCCESS: https://${DOMAIN}/ should show Motohub in your browser."
+api_body=$(curl -sk -X POST "https://127.0.0.1/api/auth/token/" \
+  -H "Host: ${DOMAIN}" \
+  -H "Content-Type: application/json" \
+  -d '{"username":"_probe_","password":"x"}' 2>/dev/null | head -c 1500 || true)
+api_code=$(curl -sk -o /dev/null -w "%{http_code}" -X POST "https://127.0.0.1/api/auth/token/" \
+  -H "Host: ${DOMAIN}" \
+  -H "Content-Type: application/json" \
+  -d '{"username":"_probe_","password":"x"}' 2>/dev/null || echo "000")
+
+site_ok=0
+api_ok=0
+echo "${body}" | grep -qi "Macike Motohub" && site_ok=1
+echo "${api_body}" | grep -qi "DisallowedHost\|sme_erp" && site_ok=0
+[[ "${api_code}" == "401" ]] && api_ok=1
+echo "    Site: $([[ ${site_ok} -eq 1 ]] && echo OK || echo FAIL)"
+echo "    API POST /api/auth/token/: HTTP ${api_code} (want 401 = Motohub JWT; 400 = still sme_erp)"
+
+if [[ "${site_ok}" -eq 1 && "${api_ok}" -eq 1 ]]; then
+  echo "SUCCESS: https://${DOMAIN}/ and the mobile app API should work."
 else
-  echo "FAILED: still not Motohub. Run and paste output:"
-  echo "  sudo nginx -T 2>/dev/null | grep -B2 -A25 'server_name.*${DOMAIN}'"
-  echo "  ls -la /etc/nginx/sites-enabled/"
+  echo "FAILED: routing or SSL still wrong."
+  [[ "${api_ok}" -eq 0 ]] && echo "  API still hits sme_erp — re-run this script or check: sudo nginx -T | grep -A30 '${DOMAIN}'"
   exit 1
 fi
