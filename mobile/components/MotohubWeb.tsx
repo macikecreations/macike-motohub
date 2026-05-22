@@ -4,15 +4,11 @@ import { WebView, type WebViewNavigation } from 'react-native-webview'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { getWebBaseUrl } from '@/lib/web'
 import { useWebViewRef } from '@/lib/WebViewRefContext'
-import { scriptNavigate } from '@/lib/webviewBridge'
+import { useAppNav } from '@/lib/AppNavContext'
 import { colors, spacing } from '@/lib/theme'
 
 const ACCESS_KEY = 'motohub_access'
 const REFRESH_KEY = 'motohub_refresh'
-
-type Props = {
-  path?: string
-}
 
 function buildInject(access: string | null, refresh: string | null) {
   const parts = [
@@ -27,14 +23,15 @@ function buildInject(access: string | null, refresh: string | null) {
   return `(function(){${parts.join('')}})();true;`
 }
 
-export function MotohubWeb({ path = '/' }: Props) {
+export function MotohubWeb() {
   const webRef = useWebViewRef()
+  const { webPath } = useAppNav()
   const [inject, setInject] = useState<string | null>(null)
   const [loadError, setLoadError] = useState('')
   const [loading, setLoading] = useState(true)
 
   const base = getWebBaseUrl()
-  const pathPart = path.startsWith('/') ? path : `/${path}`
+  const pathPart = webPath.startsWith('/') ? webPath : `/${webPath}`
   const uri = `${base}${pathPart}${pathPart.includes('?') ? '&' : '?'}app=1`
 
   const loadTokens = useCallback(async () => {
@@ -46,11 +43,6 @@ export function MotohubWeb({ path = '/' }: Props) {
   useEffect(() => {
     void loadTokens()
   }, [loadTokens])
-
-  useEffect(() => {
-    if (!inject) return
-    webRef.current?.injectJavaScript(scriptNavigate(path, base))
-  }, [path, base, inject, webRef])
 
   const reinject = useCallback(async () => {
     const access = await AsyncStorage.getItem(ACCESS_KEY)
@@ -93,6 +85,7 @@ export function MotohubWeb({ path = '/' }: Props) {
         </View>
       )}
       <WebView
+        key={uri}
         ref={webRef}
         source={{ uri }}
         injectedJavaScriptBeforeContentLoaded={inject}

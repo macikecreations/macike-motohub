@@ -78,6 +78,31 @@ function nowLocalDatetime() {
 export function LogPage() {
   const navigate = useNavigate()
   const { selectedBike, reloadBikes } = useBikes()
+
+  if (!selectedBike) {
+    return (
+      <div className="empty-state">
+        <h2>Add a bike first</h2>
+        <button type="button" className="btn-primary" onClick={() => navigate('/bikes')}>
+          Go to bikes
+        </button>
+      </div>
+    )
+  }
+
+  return (
+    <LogPageForm selectedBike={selectedBike} reloadBikes={reloadBikes} />
+  )
+}
+
+function LogPageForm({
+  selectedBike,
+  reloadBikes,
+}: {
+  selectedBike: Bike
+  reloadBikes: () => Promise<void>
+}) {
+  const navigate = useNavigate()
   const [tab, setTab] = useState<Tab>('trip')
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
@@ -234,17 +259,6 @@ export function LogPage() {
     const km = end - start
     setDailyKm(km > 0 ? km.toFixed(2) : '0')
   }, [dailyOdoEnd, dailyDayStart, dailyKmFromOdo, tab])
-
-  if (!selectedBike) {
-    return (
-      <div className="empty-state">
-        <h2>Add a bike first</h2>
-        <button type="button" className="btn-primary" onClick={() => navigate('/bikes')}>
-          Go to bikes
-        </button>
-      </div>
-    )
-  }
 
   const businessDeliveries = useBusinessDeliveries(
     selectedBike,

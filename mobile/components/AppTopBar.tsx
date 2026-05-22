@@ -2,19 +2,20 @@ import { useCallback, useEffect, useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import FontAwesome from '@expo/vector-icons/FontAwesome'
 import { Picker } from '@react-native-picker/picker'
-import { useRouter, usePathname } from 'expo-router'
+import { useRouter } from 'expo-router'
+import { useAppNav } from '@/lib/AppNavContext'
+import { TAB_WEB_PATHS } from '@/lib/tabWebPath'
 import { api } from '@/lib/api'
 import { useAuth } from '@/lib/auth'
 import { useWebViewRef } from '@/lib/WebViewRefContext'
 import { scriptSelectBike } from '@/lib/webviewBridge'
-import { webPathFromTabRoute } from '@/lib/tabWebPath'
 import { colors, spacing } from '@/lib/theme'
 import type { Bike } from '@/lib/types'
 
 export function AppTopBar() {
   const { user, logout } = useAuth()
   const router = useRouter()
-  const pathname = usePathname()
+  const { webPath, navigate } = useAppNav()
   const webRef = useWebViewRef()
   const [bikes, setBikes] = useState<Bike[]>([])
   const [bikeId, setBikeId] = useState<number | null>(null)
@@ -49,9 +50,10 @@ export function AppTopBar() {
 
   const refresh = () => webRef.current?.reload()
 
-  const goLog = () => router.navigate('/(app)/(tabs)/log')
-
-  const webPath = webPathFromTabRoute(pathname)
+  const goLog = () => {
+    navigate(TAB_WEB_PATHS.log)
+    router.navigate('/(app)/(tabs)/log')
+  }
 
   return (
     <View style={styles.bar}>
@@ -73,7 +75,7 @@ export function AppTopBar() {
       <Pressable onPress={refresh} hitSlop={10} style={styles.iconBtn}>
         <FontAwesome name="refresh" size={18} color={colors.muted} />
       </Pressable>
-      {webPath !== '/log' && (
+      {webPath !== TAB_WEB_PATHS.log && (
         <Pressable onPress={goLog} hitSlop={10} style={styles.iconBtn}>
           <FontAwesome name="plus-circle" size={20} color="#22d3ee" />
         </Pressable>

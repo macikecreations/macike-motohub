@@ -1097,6 +1097,61 @@ html.motohub-app-embed #root {
   gap: 0.5rem;
 }
 
+.menu-list {
+  list-style: none;
+  padding: 0;
+  margin: 1rem 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.menu-card {
+  display: block;
+  padding: 0.85rem 1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  text-decoration: none;
+  color: inherit;
+  box-shadow: var(--shadow);
+}
+
+.menu-card:hover {
+  border-color: var(--accent);
+  text-decoration: none;
+}
+
+.menu-card-title {
+  display: block;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.menu-card-desc {
+  display: block;
+  font-size: 0.85rem;
+  color: var(--muted);
+  margin-top: 0.2rem;
+}
+
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.support-list {
+  margin: 0;
+  padding-left: 1.2rem;
+  color: var(--text);
+}
+
+.support-list li {
+  margin-bottom: 0.65rem;
+}
+
 .app-main-embed .page-head h1 {
   font-size: 1.35rem;
 }
