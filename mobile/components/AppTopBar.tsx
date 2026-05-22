@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import FontAwesome from '@expo/vector-icons/FontAwesome'
 import { Picker } from '@react-native-picker/picker'
-import { useRouter } from 'expo-router'
+import { router } from 'expo-router'
 import { useAppNav } from '@/lib/AppNavContext'
 import { TAB_WEB_PATHS } from '@/lib/tabWebPath'
 import { api } from '@/lib/api'
@@ -14,7 +14,6 @@ import type { Bike } from '@/lib/types'
 
 export function AppTopBar() {
   const { user, logout } = useAuth()
-  const router = useRouter()
   const { webPath, navigate } = useAppNav()
   const webRef = useWebViewRef()
   const [bikes, setBikes] = useState<Bike[]>([])
@@ -50,10 +49,7 @@ export function AppTopBar() {
 
   const refresh = () => webRef.current?.reload()
 
-  const goLog = () => {
-    navigate(TAB_WEB_PATHS.log)
-    router.navigate('/(app)/(tabs)/log')
-  }
+  const goLog = () => navigate(TAB_WEB_PATHS.log)
 
   return (
     <View style={styles.bar}>

@@ -1,5 +1,4 @@
 import FontAwesome from '@expo/vector-icons/FontAwesome'
-import { useRouter } from 'expo-router'
 import { Pressable, Text, View, StyleSheet } from 'react-native'
 import { useAppNav } from '@/lib/AppNavContext'
 import { TAB_WEB_PATHS } from '@/lib/tabWebPath'
@@ -8,28 +7,17 @@ const tabBarBg = '#0f172a'
 const tabBarBorder = '#1e293b'
 
 type TabDef = {
-  route: string
   path: string
   label: string
   icon: React.ComponentProps<typeof FontAwesome>['name']
 }
 
 const TABS: TabDef[] = [
-  { route: '/(app)/(tabs)', path: TAB_WEB_PATHS.home, label: 'Home', icon: 'home' },
-  { route: '/(app)/(tabs)/log', path: TAB_WEB_PATHS.log, label: 'Log', icon: 'plus-circle' },
-  {
-    route: '/(app)/(tabs)/history',
-    path: TAB_WEB_PATHS.history,
-    label: 'History',
-    icon: 'history',
-  },
-  {
-    route: '/(app)/(tabs)/bikes',
-    path: TAB_WEB_PATHS.bikes,
-    label: 'Bikes',
-    icon: 'bicycle',
-  },
-  { route: '/(app)/(tabs)/more', path: TAB_WEB_PATHS.more, label: 'More', icon: 'bars' },
+  { path: TAB_WEB_PATHS.home, label: 'Home', icon: 'home' },
+  { path: TAB_WEB_PATHS.log, label: 'Log', icon: 'plus-circle' },
+  { path: TAB_WEB_PATHS.history, label: 'History', icon: 'history' },
+  { path: TAB_WEB_PATHS.bikes, label: 'Bikes', icon: 'bicycle' },
+  { path: TAB_WEB_PATHS.more, label: 'More', icon: 'bars' },
 ]
 
 type Props = {
@@ -37,14 +25,16 @@ type Props = {
 }
 
 export function AppTabBar({ bottomInset }: Props) {
-  const router = useRouter()
   const { webPath, navigate } = useAppNav()
 
   return (
     <View
       style={[
         styles.bar,
-        { paddingBottom: bottomInset, height: 56 + bottomInset },
+        {
+          paddingBottom: Math.max(bottomInset, 8),
+          minHeight: 56 + bottomInset,
+        },
       ]}
     >
       {TABS.map((tab) => {
@@ -52,12 +42,11 @@ export function AppTabBar({ bottomInset }: Props) {
         const color = active ? '#22d3ee' : '#64748b'
         return (
           <Pressable
-            key={tab.route}
+            key={tab.path}
             style={styles.btn}
-            onPress={() => {
-              navigate(tab.path)
-              router.navigate(tab.route as never)
-            }}
+            onPress={() => navigate(tab.path)}
+            accessibilityRole="button"
+            accessibilityLabel={tab.label}
           >
             <FontAwesome
               name={tab.icon}
@@ -80,8 +69,16 @@ const styles = StyleSheet.create({
     backgroundColor: tabBarBg,
     borderTopWidth: 1,
     borderTopColor: tabBarBorder,
-    paddingTop: 6,
+    paddingTop: 8,
+    zIndex: 100,
+    elevation: 24,
   },
-  btn: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  btn: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 3,
+    paddingVertical: 4,
+  },
   label: { fontSize: 10, fontWeight: '600' },
 })

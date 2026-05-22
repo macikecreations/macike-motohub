@@ -1,44 +1,48 @@
-import { Tabs } from 'expo-router'
+import { Slot, useSegments } from 'expo-router'
+import { useEffect } from 'react'
 import { View, StyleSheet } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { MotohubWeb } from '@/components/MotohubWeb'
 import { AppTopBar } from '@/components/AppTopBar'
 import { AppTabBar } from '@/components/AppTabBar'
 import { WebViewRefProvider } from '@/lib/WebViewRefContext'
-import { AppNavProvider } from '@/lib/AppNavContext'
+import { AppNavProvider, useAppNav } from '@/lib/AppNavContext'
+import { webPathFromTabRoute } from '@/lib/tabWebPath'
 
 const bg = '#0f172a'
 
-export default function TabLayout() {
+function TabChrome() {
   const insets = useSafeAreaInsets()
-  const tabBarHeight = 56 + insets.bottom
+  const segments = useSegments()
+  const { navigate } = useAppNav()
 
+  useEffect(() => {
+    const path = '/' + segments.filter((s) => !s.startsWith('(')).join('/')
+    const webPath = webPathFromTabRoute(path || '/(tabs)')
+    navigate(webPath)
+  }, [segments, navigate])
+
+  return (
+    <View
+      style={[styles.root, { paddingTop: insets.top, backgroundColor: bg }]}
+    >
+      <AppTopBar />
+      <View style={styles.web}>
+        <MotohubWeb />
+      </View>
+      <AppTabBar bottomInset={insets.bottom} />
+    </View>
+  )
+}
+
+export default function TabLayout() {
   return (
     <AppNavProvider>
       <WebViewRefProvider>
-        <View style={[styles.root, { paddingTop: insets.top, backgroundColor: bg }]}>
-          <AppTopBar />
-          <View style={[styles.web, { marginBottom: tabBarHeight }]}>
-            <MotohubWeb />
-          </View>
-          <View style={styles.tabBarDock}>
-            <AppTabBar bottomInset={insets.bottom} />
-          </View>
-          <Tabs
-            tabBar={() => null}
-            screenOptions={{
-              headerShown: false,
-              sceneStyle: { display: 'none', height: 0 },
-            }}
-            style={styles.tabsHidden}
-          >
-            <Tabs.Screen name="index" />
-            <Tabs.Screen name="log" />
-            <Tabs.Screen name="history" />
-            <Tabs.Screen name="bikes" />
-            <Tabs.Screen name="more" />
-            <Tabs.Screen name="admin" options={{ href: null }} />
-          </Tabs>
+        <TabChrome />
+        {/* Route outlet only — must not block touches or take layout space */}
+        <View style={styles.routeOutlet} pointerEvents="none">
+          <Slot />
         </View>
       </WebViewRefProvider>
     </AppNavProvider>
@@ -48,17 +52,12 @@ export default function TabLayout() {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   web: { flex: 1, minHeight: 0 },
-  tabBarDock: {
+  routeOutlet: {
     position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-  },
-  tabsHidden: {
-    position: 'absolute',
-    width: 0,
-    height: 0,
+    width: 1,
+    height: 1,
     opacity: 0,
-    overflow: 'hidden',
+    left: -9999,
+    top: -9999,
   },
 })

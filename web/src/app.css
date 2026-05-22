@@ -1062,29 +1062,26 @@ label {
 
 /* Android/iOS app WebView: native shell handles bike picker + tabs */
 html.motohub-app-embed,
-html.motohub-app-embed body,
-html.motohub-app-embed #root {
-  height: 100%;
+html.motohub-app-embed body {
   margin: 0;
-  overflow: hidden;
   background: var(--bg);
 }
 
+html.motohub-app-embed #root {
+  min-height: 100%;
+  display: block;
+}
+
 .app-shell-embed {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
+  display: block;
   min-height: 100%;
 }
 
 .app-main-embed {
-  flex: 1;
-  min-height: 0;
-  overflow-x: hidden;
-  overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
+  display: block;
   padding: 0.75rem;
-  padding-bottom: 1.25rem;
+  padding-bottom: 2rem;
+  overflow: visible;
 }
 
 .app-main-embed .page {
